@@ -1,69 +1,196 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { useStore } from "@/state/store";
+import { SCENARIO_IDS } from "@/lib/assumptions";
+import { tkShort } from "@/lib/format";
+import type { ScenarioId } from "@/lib/types";
+
+import ExecutiveOverview from "@/components/sections/ExecutiveOverview";
+import BusinessStrategy from "@/components/sections/BusinessStrategy";
+import MarketAnalysis from "@/components/sections/MarketAnalysis";
+import InvestmentPlanning from "@/components/sections/InvestmentPlanning";
+import FinancialProjection from "@/components/sections/FinancialProjection";
+import RevenueForecast from "@/components/sections/RevenueForecast";
+import ProfitAndLoss from "@/components/sections/ProfitAndLoss";
+import CashFlow from "@/components/sections/CashFlow";
+import RoiBreakeven from "@/components/sections/RoiBreakeven";
+import PricingCalculator from "@/components/sections/PricingCalculator";
+import SalesPipeline from "@/components/sections/SalesPipeline";
+import RiskAnalysis from "@/components/sections/RiskAnalysis";
+import BusinessRoadmap from "@/components/sections/BusinessRoadmap";
+import Settings from "@/components/sections/Settings";
+
+const NAV = [
+  { id: "overview", label: "Executive Overview", group: "Overview", C: ExecutiveOverview },
+  { id: "strategy", label: "Business Strategy", group: "Overview", C: BusinessStrategy },
+  { id: "market", label: "Market Analysis", group: "Overview", C: MarketAnalysis },
+  { id: "investment", label: "Investment Planning", group: "Finance", C: InvestmentPlanning },
+  { id: "projection", label: "Financial Projection", group: "Finance", C: FinancialProjection },
+  { id: "revenue", label: "Revenue Forecast", group: "Finance", C: RevenueForecast },
+  { id: "pl", label: "Profit & Loss", group: "Finance", C: ProfitAndLoss },
+  { id: "cash", label: "Cash Flow", group: "Finance", C: CashFlow },
+  { id: "roi", label: "ROI & Break-even", group: "Finance", C: RoiBreakeven },
+  { id: "pricing", label: "Pricing Calculator", group: "Commercial", C: PricingCalculator },
+  { id: "pipeline", label: "Sales Pipeline", group: "Commercial", C: SalesPipeline },
+  { id: "risk", label: "Risk Analysis", group: "Plan", C: RiskAnalysis },
+  { id: "roadmap", label: "Business Roadmap", group: "Plan", C: BusinessRoadmap },
+  { id: "settings", label: "Settings", group: "Plan", C: Settings },
+] as const;
+
+const GROUPS = ["Overview", "Finance", "Commercial", "Plan"] as const;
+const IDS = NAV.map((n) => n.id) as readonly string[];
+
+/**
+ * The open section lives in the URL hash, so a page can be linked, bookmarked
+ * and reloaded on the section somebody actually wants. The hash is an external
+ * system, so it is read through useSyncExternalStore rather than mirrored into
+ * state with an effect.
+ */
+function subscribeHash(onChange: () => void): () => void {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+function readHash(): string {
+  const id = window.location.hash.replace(/^#/, "");
+  return IDS.includes(id) ? id : "overview";
+}
+
+function serverHash(): string {
+  return "overview";
+}
+
+export default function Page() {
+  const active = useSyncExternalStore(subscribeHash, readHash, serverHash);
+  const [navOpen, setNavOpen] = useState(false);
+  const go = useCallback((id: string) => {
+    window.location.hash = id;
+    setNavOpen(false);
+    window.scrollTo({ top: 0 });
+  }, []);
+  const { scenarioId, setScenarioId, projection, theme, toggleTheme } = useStore();
+
+  const current = NAV.find((n) => n.id === active) ?? NAV[0];
+  const Body = current.C;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen flex" style={{ background: "var(--surface-0)" }}>
+      {/* ----------------------------------------------------------- sidebar */}
+      <aside
+        className={`no-print fixed lg:sticky top-0 z-40 h-screen w-64 shrink-0 flex flex-col transition-transform lg:translate-x-0 ${
+          navOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+        style={{ background: "var(--surface-1)", borderRight: "1px solid var(--border)" }}
+      >
+        <div className="px-4 py-4" style={{ borderBottom: "1px solid var(--border)" }}>
+          <div className="text-[0.95rem] font-semibold leading-tight">Bangladesh AI Workstation</div>
+          <div className="dim text-xs mt-0.5">Business plan &amp; financial model</div>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+          {GROUPS.map((g) => (
+            <div key={g}>
+              <div className="dim text-[0.65rem] font-semibold uppercase tracking-wider px-3 mb-1.5">
+                {g}
+              </div>
+              <div className="space-y-0.5">
+                {NAV.filter((n) => n.group === g).map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    className="nav-item"
+                    data-active={active === n.id}
+                    onClick={() => go(n.id)}
+                  >
+                    {n.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="px-4 py-3 text-[0.68rem] dim leading-relaxed" style={{ borderTop: "1px solid var(--border)" }}>
+          Every figure is computed from the assumptions in Settings. Nothing on these pages is a
+          hardcoded number.
+        </div>
+      </aside>
+
+      {navOpen && (
+        <div
+          className="fixed inset-0 z-30 lg:hidden"
+          style={{ background: "rgba(0,0,0,0.4)" }}
+          onClick={() => setNavOpen(false)}
+          aria-hidden
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      )}
+
+      {/* -------------------------------------------------------------- main */}
+      <div className="flex-1 min-w-0">
+        <header
+          className="no-print sticky top-0 z-20 flex flex-wrap items-center gap-2 px-4 lg:px-6 py-3"
+          style={{ background: "var(--surface-1)", borderBottom: "1px solid var(--border)" }}
+        >
+          <button
+            type="button"
+            className="lg:hidden chip"
+            onClick={() => setNavOpen((v) => !v)}
+            aria-label="Toggle navigation"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            Menu
+          </button>
+
+          <div className="text-sm font-semibold mr-auto">{current.label}</div>
+
+          <div
+            className="flex rounded-lg overflow-hidden"
+            style={{ border: "1px solid var(--border-strong)" }}
+            role="group"
+            aria-label="Scenario"
           >
-            Documentation
-          </a>
-        </div>
-      </main>
+            {SCENARIO_IDS.map((id: ScenarioId) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setScenarioId(id)}
+                className="px-3 py-1.5 text-xs font-semibold capitalize transition-colors"
+                style={
+                  scenarioId === id
+                    ? { background: "var(--accent)", color: "#fff" }
+                    : { background: "var(--surface-1)", color: "var(--text-secondary)" }
+                }
+                aria-pressed={scenarioId === id}
+              >
+                {id}
+              </button>
+            ))}
+          </div>
+
+          <span className="chip tnum" title="36-month revenue in the selected scenario">
+            {tkShort(projection.summary.revenueTotal)} / 36m
+          </span>
+
+          <button
+            type="button"
+            className="chip"
+            onClick={toggleTheme}
+            aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+          >
+            {theme === "light" ? "Dark" : "Light"}
+          </button>
+        </header>
+
+        <main className="px-4 lg:px-6 py-6 max-w-[1500px]">
+          <Body />
+          <footer className="dim text-xs mt-10 pt-5 leading-relaxed" style={{ borderTop: "1px solid var(--border)" }}>
+            Illustrative business planning model. Assumptions are stated throughout and are not
+            market research. Confirm the hardware cost, the tax rates and the local pricing
+            tolerance before using any figure here in a commitment to a client, a lender or a
+            partner.
+          </footer>
+        </main>
+      </div>
     </div>
   );
 }
