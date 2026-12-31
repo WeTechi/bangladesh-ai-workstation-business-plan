@@ -1,5 +1,8 @@
 "use client";
 
+import { useStore } from "@/state/store";
+import { TERM } from "@/lib/i18n";
+
 /**
  * Chart layer.
  *
@@ -112,6 +115,7 @@ export function ChartFrame({
   tableView?: ReactNode;
   height?: number;
 }) {
+  const { t } = useStore();
   const [showTable, setShowTable] = useState(false);
   return (
     <div className="card card-pad">
@@ -127,7 +131,7 @@ export function ChartFrame({
             onClick={() => setShowTable((v) => !v)}
             aria-pressed={showTable}
           >
-            {showTable ? "Chart" : "Table"}
+            {showTable ? t(TERM.chart.bn, TERM.chart.en) : t(TERM.table.bn, TERM.table.en)}
           </button>
         )}
       </div>
@@ -228,6 +232,9 @@ export function Lines({
 }
 
 export function CashChart({ data }: { data: Point[] }) {
+  const { t } = useStore();
+  const netName = t("এই মাসের নিট cash", "Net cash this month");
+  const closingName = t("মাস শেষের balance", "Closing balance");
   return (
     <ComposedChart data={data} margin={{ top: 4, right: 12, left: 4, bottom: 0 }}>
       <CartesianGrid stroke={GRID} vertical={false} />
@@ -236,7 +243,7 @@ export function CashChart({ data }: { data: Point[] }) {
       <Tooltip content={CurrencyTooltip} cursor={{ fill: "var(--surface-2)" }} />
       <Legend wrapperStyle={legendStyle} iconSize={9} />
       <ReferenceLine y={0} stroke="var(--border-strong)" />
-      <Bar {...NO_ANIM} dataKey="net" name="Net cash this month" radius={[3, 3, 0, 0]}>
+      <Bar {...NO_ANIM} dataKey="net" name={netName} radius={[3, 3, 0, 0]}>
         {data.map((d, i) => (
           <Cell key={i} fill={(d.net as number) < 0 ? "var(--critical)" : "var(--series-3)"} />
         ))}
@@ -245,7 +252,7 @@ export function CashChart({ data }: { data: Point[] }) {
         {...NO_ANIM}
         type="monotone"
         dataKey="closing"
-        name="Closing balance"
+        name={closingName}
         stroke="var(--series-1)"
         strokeWidth={2}
         dot={false}
@@ -312,6 +319,8 @@ export function FunnelBars({
 }) {
   // Deals, not value. Expected value is conserved along a probability chain,
   // so plotting weighted value gives a rectangle rather than a funnel.
+  const { t } = useStore();
+  const stageName = t("এই ধাপে deal", "Deals at this stage");
   return (
     <BarChart
       data={data}
@@ -331,7 +340,7 @@ export function FunnelBars({
         tick={{ fontSize: 11 }}
       />
       <Tooltip content={CountTooltip} cursor={{ fill: "var(--surface-2)" }} />
-      <Bar {...NO_ANIM} dataKey="count" name="Deals at this stage" radius={[0, 4, 4, 0]}>
+      <Bar {...NO_ANIM} dataKey="count" name={stageName} radius={[0, 4, 4, 0]}>
         {data.map((_, i) => (
           <Cell key={i} fill={FUNNEL_RAMP[Math.min(i, FUNNEL_RAMP.length - 1)]} />
         ))}
