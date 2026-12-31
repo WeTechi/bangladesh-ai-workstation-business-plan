@@ -28,6 +28,7 @@ import type {
   PaymentTerms,
   Projection,
   ProjectionSummary,
+  Warning,
 } from "@/lib/types";
 import { costFromPriceAndMargin, priceFromCostAndMargin } from "./pricing";
 
@@ -94,10 +95,10 @@ function stepSchedule(
   return out;
 }
 
-export function validateTerms(terms: PaymentTerms, name: string): string[] {
+export function validateTerms(terms: PaymentTerms, name: string): Warning[] {
   const sum = terms.onOrder + terms.onDelivery + terms.onAcceptance;
   if (Math.abs(sum - 100) > 0.01) {
-    return [`${name} payment terms sum to ${sum.toFixed(1)}%, not 100%. Cash collection will be wrong.`];
+    return [{ code: "paymentTermsSum", subject: name, values: { sum } }];
   }
   return [];
 }
@@ -155,26 +156,26 @@ export function deriveHardwareEconomics(a: Assumptions): HardwareEconomics {
 export function project(a: Assumptions): Projection {
   const M = a.projectionMonths;
   const hw = deriveHardwareEconomics(a);
-  const globalWarnings: string[] = [];
+  const globalWarnings: Warning[] = [];
 
   globalWarnings.push(...validateTerms(a.hardware.clientPaymentTerms, "Hardware"));
   globalWarnings.push(...validateTerms(a.services.servicePaymentTerms, "Service"));
   if (hw.costIsDerived) {
-    globalWarnings.push(
-      "Tk " +
-        a.hardware.unitPrice.toLocaleString("en-US") +
-        " is being treated as the CLIENT selling price. Our cost is therefore derived from the target margin, not known. Confirm with the hardware partner before committing to any quotation.",
-    );
+    globalWarnings.push({
+      code: "derivedHardwareCostGlobal",
+      values: { unitPrice: a.hardware.unitPrice },
+    });
   }
   const contributedCapital = a.partners.reduce((s, p) => s + p.cashContribution, 0);
   if (Math.abs(contributedCapital - a.totalInvestment) > 1) {
-    globalWarnings.push(
-      `Partner contributions total Tk ${contributedCapital.toLocaleString("en-US")} but total investment is set to Tk ${a.totalInvestment.toLocaleString("en-US")}.`,
-    );
+    globalWarnings.push({
+      code: "partnerCapitalMismatch",
+      values: { contributed: contributedCapital, stated: a.totalInvestment },
+    });
   }
   const ownership = a.partners.reduce((s, p) => s + p.ownershipPct, 0);
   if (Math.abs(ownership - 100) > 0.01) {
-    globalWarnings.push(`Ownership percentages sum to ${ownership.toFixed(1)}%, not 100%.`);
+    globalWarnings.push({ code: "ownershipSum", values: { sum: ownership } });
   }
 
   // ---------------------------------------------------------------- pipeline
@@ -387,7 +388,7 @@ export function project(a: Assumptions): Projection {
     const monthOfYear = absMonth % 12;
     const projectionYear = Math.floor(i / 12) + 1;
 
-    const warnings: string[] = [];
+    const warnings: Warning[] = [];
 
     const revenueTotal =
       revHardware[i] + revPilot[i] + revImplementation[i] + revConsulting[i] +
@@ -456,22 +457,21 @@ export function project(a: Assumptions): Projection {
     cumulativeProjects += contractsSigned[i];
 
     if (cash < 0) {
-      warnings.push(
-        `Cash balance is negative (Tk ${Math.round(cash).toLocaleString("en-US")}). The business cannot pay its bills this month without more capital.`,
-      );
+      warnings.push({ code: "cashNegative", values: { cash: Math.round(cash) } });
     } else if (cash < opexTotal) {
-      warnings.push("Less than one month of operating cost in the bank.");
+      warnings.push({ code: "thinCashBuffer" });
     }
     if (capacity > 0 && engineerDays[i] > capacity) {
-      warnings.push(
-        `Delivery demand is ${engineerDays[i].toFixed(1)} engineer-days against ${capacity} available. ${overflow.toFixed(1)} days are subcontracted.`,
-      );
+      warnings.push({
+        code: "overCapacity",
+        values: { demand: engineerDays[i], capacity, subcontracted: overflow },
+      });
     }
     if (capacity === 0 && engineerDays[i] > 0) {
-      warnings.push("Work is scheduled but nobody is hired to deliver it; all of it is subcontracted.");
+      warnings.push({ code: "noDeliveryStaff" });
     }
     if (hw.costIsDerived && revHardware[i] > 0) {
-      warnings.push("Hardware cost is derived, not confirmed. This month's hardware margin is an assumption.");
+      warnings.push({ code: "derivedHardwareCostMonth" });
     }
 
     rows.push({
@@ -550,7 +550,7 @@ function sumYear(rows: MonthRow[], year: number, pick: (r: MonthRow) => number):
 export function summarise(
   a: Assumptions,
   rows: MonthRow[],
-  globalWarnings: string[],
+  globalWarnings: Warning[],
 ): ProjectionSummary {
   const years = Math.ceil(a.projectionMonths / 12);
   const yearList = Array.from({ length: years }, (_, k) => k + 1);
@@ -589,9 +589,14 @@ export function summarise(
   const warnings = [...globalWarnings];
   const additionalFundingRequired = lowestCash < 0 ? Math.abs(lowestCash) : 0;
   if (additionalFundingRequired > 0) {
-    warnings.push(
-      `This plan runs out of money in month ${lowestCashMonth}. It needs a further Tk ${Math.round(additionalFundingRequired).toLocaleString("en-US")} on top of the Tk ${a.totalInvestment.toLocaleString("en-US")}, or the cost base has to come down.`,
-    );
+    warnings.push({
+      code: "fundingShortfall",
+      values: {
+        month: lowestCashMonth,
+        shortfall: Math.round(additionalFundingRequired),
+        invested: a.totalInvestment,
+      },
+    });
   }
 
   const monthlyBurnAtStart =

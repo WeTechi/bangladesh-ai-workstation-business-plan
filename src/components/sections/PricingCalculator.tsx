@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useStore } from "@/state/store";
 import { Banner, Btn, Card, DataTable, Field, Kpi, KpiGrid, SectionHeader } from "@/components/ui";
 import { num, pct, tk } from "@/lib/format";
+import { warningText } from "@/lib/warnings";
 import {
   PricingError,
   calculateQuote,
@@ -15,7 +16,7 @@ import {
 } from "@/lib/finance/pricing";
 
 export default function PricingCalculator() {
-  const { projection: p } = useStore();
+  const { projection: p, lang, t } = useStore();
   const h = p.assumptions.hardware;
   const s = p.assumptions.services;
 
@@ -101,7 +102,13 @@ export default function PricingCalculator() {
               </KpiGrid>
 
               {result.value.warnings.map((w, i) => (
-                <Banner key={i} tone="warning" title="Check this before the quote goes out">{w}</Banner>
+                <Banner
+                  key={i}
+                  tone="warning"
+                  title={t("Quote পাঠানোর আগে এটা দেখে নিন", "Check this before the quote goes out")}
+                >
+                  {warningText(w, lang)}
+                </Banner>
               ))}
 
               <Card>

@@ -8,6 +8,43 @@
  * never as fractions, so that the UI and the engine cannot disagree about units.
  */
 
+/**
+ * Warnings are emitted as a code plus its numbers, never as a finished
+ * sentence.
+ *
+ * The engine is pure arithmetic and must stay that way: the moment it writes
+ * prose, that prose is frozen in whatever language happened to be current
+ * when the projection was computed, and a reader who switches language sees
+ * stale English under Bengali figures. Codes also make the tests assert on
+ * the condition rather than on wording, so rephrasing a message cannot break
+ * a test.
+ *
+ * The matching sentences live in src/lib/warnings.ts, in both languages.
+ */
+export type WarningCode =
+  | "cashNegative"
+  | "thinCashBuffer"
+  | "overCapacity"
+  | "noDeliveryStaff"
+  | "derivedHardwareCostMonth"
+  | "derivedHardwareCostGlobal"
+  | "fundingShortfall"
+  | "paymentTermsSum"
+  | "partnerCapitalMismatch"
+  | "ownershipSum"
+  | "quoteNoUnits"
+  | "quoteNoServices"
+  | "quoteHardwareHeavy"
+  | "quoteThinHardwareMargin";
+
+export type Warning = {
+  code: WarningCode;
+  /** Numbers the sentence needs. Formatted at render time, in the reader's language. */
+  values?: Record<string, number>;
+  /** A name the sentence needs, e.g. which payment-terms block is wrong. */
+  subject?: string;
+};
+
 export type ScenarioId = "conservative" | "base" | "optimistic";
 
 /**
@@ -237,7 +274,7 @@ export interface MonthRow {
   cumulativeOperatingCash: number;
   inventoryValue: number;
 
-  warnings: string[];
+  warnings: Warning[];
 }
 
 export interface ProjectionSummary {
@@ -269,7 +306,7 @@ export interface ProjectionSummary {
   projectsWon: number;
   amcAtEnd: number;
   arpaAtEnd: number;
-  warnings: string[];
+  warnings: Warning[];
 }
 
 export interface Projection {

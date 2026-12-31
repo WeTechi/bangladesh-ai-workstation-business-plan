@@ -66,11 +66,49 @@ body {
   color: var(--text-primary);
 }
 
+/* ----------------------------------------------------------------- type
+   Hind Siliguri for text, Baloo Da 2 for display, JetBrains Mono for figures
+   — the stack ghorardim.xyz uses, so Bangla conjuncts shape correctly instead
+   of falling back to a system font that breaks them. All three carry Latin
+   too, so "EBITDA মাস ৭-এ positive" keeps one voice across the sentence.
+
+   Bengali numerals exist in Hind Siliguri but not in JetBrains Mono, so the
+   figure stack names Hind Siliguri second: in Bangla mode the browser falls
+   back per glyph and every digit comes from the same family, which keeps a
+   column of money aligned. */
+:root {
+  --font-text: "Hind Siliguri", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+  --font-display: "Baloo Da 2", "Hind Siliguri", ui-sans-serif, system-ui,
+    "Segoe UI", sans-serif;
+  --font-figure: "JetBrains Mono", "Hind Siliguri", ui-monospace,
+    "SFMono-Regular", Menlo, monospace;
+}
+
 body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, "Noto Sans Bengali", sans-serif;
+  font-family: var(--font-text);
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "tnum" 1;
+}
+
+/* Bangla sets a little taller: conjuncts and the matra need the room. */
+html[lang="bn"] body {
+  line-height: 1.75;
+}
+
+h1,
+h2,
+h3,
+.display {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+
+/* Figures: money, counts, percentages, axis ticks, table cells. */
+.tnum,
+table.data td,
+.recharts-cartesian-axis-tick-value {
+  font-family: var(--font-figure);
 }
 
 /* ------------------------------------------------------------------ atoms */

@@ -120,12 +120,12 @@ describe("solution quotation", () => {
       integrationCost: 1,
       supportCost: 1,
     });
-    expect(q.warnings.join(" ")).toMatch(/price-check the box online/);
+    expect(q.warnings.map((w) => w.code)).toContain("quoteHardwareHeavy");
   });
 
   it("warns when the hardware margin is too thin to carry stock", () => {
     const q = calculateQuote({ ...QUOTE, hardwareMarginPct: 8 });
-    expect(q.warnings.join(" ")).toMatch(/does not cover the cost of holding stock/);
+    expect(q.warnings.map((w) => w.code)).toContain("quoteThinHardwareMargin");
   });
 
   it("VAT is pass-through and never counted as profit", () => {

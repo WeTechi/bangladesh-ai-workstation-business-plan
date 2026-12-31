@@ -7,6 +7,8 @@
  * explicit about which one it means, and the two are covered by unit tests.
  */
 
+import type { Warning } from "@/lib/types";
+
 export class PricingError extends Error {}
 
 const EPS = 1e-9;
@@ -120,7 +122,7 @@ export interface QuoteOutput {
   projectGrossMarginPct: number;
   /** What the deal contributes after the warranty reserve is set aside. */
   projectContribution: number;
-  warnings: string[];
+  warnings: Warning[];
 }
 
 /**
@@ -133,10 +135,10 @@ export interface QuoteOutput {
  * an SLA in Bangladesh.
  */
 export function calculateQuote(input: QuoteInput): QuoteOutput {
-  const warnings: string[] = [];
+  const warnings: Warning[] = [];
 
   const units = requireNonNegative(input.units, "units");
-  if (units === 0) warnings.push("Unit count is zero: this quote has no hardware in it.");
+  if (units === 0) warnings.push({ code: "quoteNoUnits" });
 
   const purchase = requireNonNegative(input.hardwarePurchaseCost, "hardwarePurchaseCost");
   const logisticsPct = requireNonNegative(input.importLogisticsPct, "importLogisticsPct");
@@ -173,20 +175,14 @@ export function calculateQuote(input: QuoteInput): QuoteOutput {
   const projectGrossProfit = subtotalExVat - totalCost;
 
   if (serviceCostTotal === 0 && implementationPrice === 0) {
-    warnings.push(
-      "No service content in this quote. Selling the box alone puts you in a price fight you cannot win.",
-    );
+    warnings.push({ code: "quoteNoServices" });
   }
   const hardwareShare = subtotalExVat > 0 ? hardwareLineTotal / subtotalExVat : 0;
   if (hardwareShare > 0.7 && subtotalExVat > 0) {
-    warnings.push(
-      `Hardware is ${(hardwareShare * 100).toFixed(0)}% of this quote. The client can price-check the box online; keep hardware under ~60% of the deal or quote one bundled solution price.`,
-    );
+    warnings.push({ code: "quoteHardwareHeavy", values: { share: hardwareShare * 100 } });
   }
   if (hwMargin < 12) {
-    warnings.push(
-      `Hardware margin of ${hwMargin.toFixed(1)}% does not cover the cost of holding stock, RMA freight and the credit period.`,
-    );
+    warnings.push({ code: "quoteThinHardwareMargin", values: { margin: hwMargin } });
   }
 
   return {

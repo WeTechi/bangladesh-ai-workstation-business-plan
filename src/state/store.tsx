@@ -18,12 +18,16 @@ import {
   type ReactNode,
 } from "react";
 import { project } from "@/lib/finance/engine";
+import { setFormatLang } from "@/lib/format";
+import { translator, type Lang } from "@/lib/i18n";
 import type { Assumptions, Projection, ScenarioId } from "@/lib/types";
 import {
   getDirtySnapshot,
   getDirtyServerSnapshot,
   getSetsServerSnapshot,
   getSetsSnapshot,
+  getLangServerSnapshot,
+  getLangSnapshot,
   getThemeServerSnapshot,
   getThemeSnapshot,
   isAssumptionSets,
@@ -31,6 +35,7 @@ import {
   replaceAll,
   resetEverything,
   resetScenario,
+  setLang,
   setTheme,
   subscribe,
   type AssumptionSets,
@@ -48,6 +53,10 @@ type Store = {
   allProjections: Record<ScenarioId, Projection>;
   theme: Theme;
   toggleTheme: () => void;
+  lang: Lang;
+  setLang: (next: Lang) => void;
+  /** t("বাংলা", "English") — Bangla first, the same shape as ghorardim's t(). */
+  t: (bn: string, en: string) => string;
   dirty: boolean;
   saveToServer: () => Promise<string>;
   loadFromServer: () => Promise<string>;
@@ -60,6 +69,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const sets = useSyncExternalStore(subscribe, getSetsSnapshot, getSetsServerSnapshot);
   const theme = useSyncExternalStore(subscribe, getThemeSnapshot, getThemeServerSnapshot);
+  const lang = useSyncExternalStore(subscribe, getLangSnapshot, getLangServerSnapshot);
+
+  // Set before any child renders, so every tk()/num()/pct() call below this
+  // point formats in the language the tree is about to be painted in.
+  setFormatLang(lang);
+  const t = useMemo(() => translator(lang), [lang]);
   const dirty = useSyncExternalStore(subscribe, getDirtySnapshot, getDirtyServerSnapshot);
 
   const allProjections = useMemo(
@@ -122,6 +137,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     allProjections,
     theme,
     toggleTheme: () => setTheme(theme === "light" ? "dark" : "light"),
+    lang,
+    setLang,
+    t,
     dirty,
     saveToServer,
     loadFromServer,

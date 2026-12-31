@@ -10,6 +10,7 @@
  */
 
 import { SCENARIO_IDS, defaultAssumptions } from "@/lib/assumptions";
+import { isLang, type Lang } from "@/lib/i18n";
 import type { Assumptions, ScenarioId } from "@/lib/types";
 
 export type AssumptionSets = Record<ScenarioId, Assumptions>;
@@ -17,6 +18,7 @@ export type Theme = "light" | "dark";
 
 const LS_KEY = "bd-ai-wks-assumptions-v1";
 const LS_THEME = "bd-ai-wks-theme";
+const LS_LANG = "bd-ai-wks-lang";
 
 export function freshDefaults(): AssumptionSets {
   return {
@@ -29,9 +31,12 @@ export function freshDefaults(): AssumptionSets {
 /** Stable reference for server rendering and for the pre-hydration snapshot. */
 const SERVER_SETS: AssumptionSets = freshDefaults();
 const SERVER_THEME: Theme = "light";
+/** Bangla is the default: this plan is read here before it is read anywhere. */
+const SERVER_LANG: Lang = "bn";
 
 let sets: AssumptionSets = SERVER_SETS;
 let theme: Theme = SERVER_THEME;
+let lang: Lang = SERVER_LANG;
 let dirty = false;
 let hydrated = false;
 
@@ -45,7 +50,7 @@ export function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   // Another tab editing the same model should be reflected here.
   const onStorage = (e: StorageEvent) => {
-    if (e.key === LS_KEY || e.key === LS_THEME) {
+    if (e.key === LS_KEY || e.key === LS_THEME || e.key === LS_LANG) {
       hydrated = false;
       hydrate();
       listener();
@@ -80,6 +85,10 @@ function hydrate(): void {
     // deciding again, so the toggle label can never disagree with the colours.
     const applied = document.documentElement.dataset.theme;
     if (applied === "dark" || applied === "light") theme = applied;
+    // Same contract for the language: the boot script decided it, honouring
+    // ?lang= and then localStorage. Read it back instead of deciding twice.
+    const appliedLang = document.documentElement.lang;
+    if (isLang(appliedLang)) lang = appliedLang;
   } catch {
     // A corrupt or blocked localStorage must never stop the dashboard loading.
   }
@@ -101,6 +110,15 @@ export function getThemeSnapshot(): Theme {
 
 export function getThemeServerSnapshot(): Theme {
   return SERVER_THEME;
+}
+
+export function getLangSnapshot(): Lang {
+  hydrate();
+  return lang;
+}
+
+export function getLangServerSnapshot(): Lang {
+  return SERVER_LANG;
 }
 
 export function getDirtySnapshot(): boolean {
@@ -177,6 +195,17 @@ export function resetEverything(): void {
   try {
     window.localStorage.removeItem(LS_KEY);
   } catch {}
+  emit();
+}
+
+export function setLang(next: Lang): void {
+  lang = next;
+  try {
+    window.localStorage.setItem(LS_LANG, next);
+  } catch {}
+  // Also the document language, so the browser hyphenates, spell-checks and
+  // speaks the page correctly, and CSS can pick the right font stack.
+  document.documentElement.lang = next;
   emit();
 }
 

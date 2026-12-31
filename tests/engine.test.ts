@@ -203,8 +203,8 @@ describe("negative cash raises a warning rather than hiding", () => {
     const p = project(a);
     expect(p.summary.lowestCash).toBeLessThan(0);
     expect(p.summary.additionalFundingRequired).toBeGreaterThan(0);
-    expect(p.summary.warnings.join(" ")).toMatch(/runs out of money in month/);
-    const flagged = p.rows.filter((r) => r.warnings.some((w) => w.includes("negative")));
+    expect(p.summary.warnings.map((w) => w.code)).toContain("fundingShortfall");
+    const flagged = p.rows.filter((r) => r.warnings.some((w) => w.code === "cashNegative"));
     expect(flagged.length).toBeGreaterThan(0);
   });
 
@@ -258,7 +258,7 @@ describe("the unconfirmed Tk 550,000", () => {
     expect(p.hardwareEconomics.costIsDerived).toBe(true);
     expect(p.hardwareEconomics.sellPricePerUnit).toBe(550_000);
     expect(p.hardwareEconomics.landedCostPerUnit).toBeLessThan(550_000);
-    expect(p.summary.warnings.join(" ")).toMatch(/CLIENT selling price/);
+    expect(p.summary.warnings.map((w) => w.code)).toContain("derivedHardwareCostGlobal");
   });
 
   it("treats it as our landed cost and prices above it when the figure is a cost", () => {
@@ -319,7 +319,7 @@ describe("capacity", () => {
     const busy = p.rows.find((r) => r.engineerDaysRequired > 0)!;
     expect(busy.engineerDaysAvailable).toBe(0);
     expect(busy.subcontractCost).toBeGreaterThan(0);
-    expect(busy.warnings.join(" ")).toMatch(/nobody is hired to deliver it/);
+    expect(busy.warnings.map((w) => w.code)).toContain("noDeliveryStaff");
   });
 
   it("stops subcontracting once there is capacity", () => {
@@ -371,21 +371,21 @@ describe("extreme and degenerate inputs", () => {
     const a = defaultAssumptions("base");
     a.services.servicePaymentTerms = { onOrder: 50, onDelivery: 30, onAcceptance: 5 };
     const p = project(a);
-    expect(p.summary.warnings.join(" ")).toMatch(/payment terms sum to/);
+    expect(p.summary.warnings.map((w) => w.code)).toContain("paymentTermsSum");
   });
 
   it("flags partner contributions that do not match the stated investment", () => {
     const a = defaultAssumptions("base");
     a.partners[0].cashContribution = 100_000;
     const p = project(a);
-    expect(p.summary.warnings.join(" ")).toMatch(/Partner contributions total/);
+    expect(p.summary.warnings.map((w) => w.code)).toContain("partnerCapitalMismatch");
   });
 
   it("flags ownership that does not sum to 100%", () => {
     const a = defaultAssumptions("base");
     a.partners[0].ownershipPct = 40;
     const p = project(a);
-    expect(p.summary.warnings.join(" ")).toMatch(/Ownership percentages sum to/);
+    expect(p.summary.warnings.map((w) => w.code)).toContain("ownershipSum");
   });
 });
 

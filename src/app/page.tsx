@@ -4,6 +4,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { useStore } from "@/state/store";
 import { SCENARIO_IDS } from "@/lib/assumptions";
 import { tkShort } from "@/lib/format";
+import { LANG_NAME, type Lang } from "@/lib/i18n";
 import type { ScenarioId } from "@/lib/types";
 
 import ExecutiveOverview from "@/components/sections/ExecutiveOverview";
@@ -21,24 +22,42 @@ import RiskAnalysis from "@/components/sections/RiskAnalysis";
 import BusinessRoadmap from "@/components/sections/BusinessRoadmap";
 import Settings from "@/components/sections/Settings";
 
+/**
+ * Technical vocabulary stays in English inside the Bangla label — Cash Flow,
+ * ROI, Break-even, Pricing, Pipeline. Translating those would make the nav
+ * harder to scan, not easier, and it is how the words are used here anyway.
+ */
 const NAV = [
-  { id: "overview", label: "Executive Overview", group: "Overview", C: ExecutiveOverview },
-  { id: "strategy", label: "Business Strategy", group: "Overview", C: BusinessStrategy },
-  { id: "market", label: "Market Analysis", group: "Overview", C: MarketAnalysis },
-  { id: "investment", label: "Investment Planning", group: "Finance", C: InvestmentPlanning },
-  { id: "projection", label: "Financial Projection", group: "Finance", C: FinancialProjection },
-  { id: "revenue", label: "Revenue Forecast", group: "Finance", C: RevenueForecast },
-  { id: "pl", label: "Profit & Loss", group: "Finance", C: ProfitAndLoss },
-  { id: "cash", label: "Cash Flow", group: "Finance", C: CashFlow },
-  { id: "roi", label: "ROI & Break-even", group: "Finance", C: RoiBreakeven },
-  { id: "pricing", label: "Pricing Calculator", group: "Commercial", C: PricingCalculator },
-  { id: "pipeline", label: "Sales Pipeline", group: "Commercial", C: SalesPipeline },
-  { id: "risk", label: "Risk Analysis", group: "Plan", C: RiskAnalysis },
-  { id: "roadmap", label: "Business Roadmap", group: "Plan", C: BusinessRoadmap },
-  { id: "settings", label: "Settings", group: "Plan", C: Settings },
+  { id: "overview", bn: "এক নজরে", en: "Executive Overview", group: "overview", C: ExecutiveOverview },
+  { id: "strategy", bn: "ব্যবসার কৌশল", en: "Business Strategy", group: "overview", C: BusinessStrategy },
+  { id: "market", bn: "বাজার বিশ্লেষণ", en: "Market Analysis", group: "overview", C: MarketAnalysis },
+  { id: "investment", bn: "বিনিয়োগ পরিকল্পনা", en: "Investment Planning", group: "finance", C: InvestmentPlanning },
+  { id: "projection", bn: "আর্থিক Projection", en: "Financial Projection", group: "finance", C: FinancialProjection },
+  { id: "revenue", bn: "Revenue পূর্বাভাস", en: "Revenue Forecast", group: "finance", C: RevenueForecast },
+  { id: "pl", bn: "লাভ ও ক্ষতি", en: "Profit & Loss", group: "finance", C: ProfitAndLoss },
+  { id: "cash", bn: "Cash Flow", en: "Cash Flow", group: "finance", C: CashFlow },
+  { id: "roi", bn: "ROI ও Break-even", en: "ROI & Break-even", group: "finance", C: RoiBreakeven },
+  { id: "pricing", bn: "Pricing Calculator", en: "Pricing Calculator", group: "commercial", C: PricingCalculator },
+  { id: "pipeline", bn: "Sales Pipeline", en: "Sales Pipeline", group: "commercial", C: SalesPipeline },
+  { id: "risk", bn: "ঝুঁকি বিশ্লেষণ", en: "Risk Analysis", group: "plan", C: RiskAnalysis },
+  { id: "roadmap", bn: "রোডম্যাপ", en: "Business Roadmap", group: "plan", C: BusinessRoadmap },
+  { id: "settings", bn: "সেটিংস", en: "Settings", group: "plan", C: Settings },
 ] as const;
 
-const GROUPS = ["Overview", "Finance", "Commercial", "Plan"] as const;
+const GROUP_LABEL: Record<string, { bn: string; en: string }> = {
+  overview: { bn: "সারসংক্ষেপ", en: "Overview" },
+  finance: { bn: "অর্থ", en: "Finance" },
+  commercial: { bn: "বাণিজ্যিক", en: "Commercial" },
+  plan: { bn: "পরিকল্পনা", en: "Plan" },
+};
+
+const SCENARIO_LABEL: Record<ScenarioId, { bn: string; en: string }> = {
+  conservative: { bn: "রক্ষণশীল", en: "Conservative" },
+  base: { bn: "বেইস কেস", en: "Base Case" },
+  optimistic: { bn: "আশাবাদী", en: "Optimistic" },
+};
+
+const GROUPS = ["overview", "finance", "commercial", "plan"] as const;
 const IDS = NAV.map((n) => n.id) as readonly string[];
 
 /**
@@ -69,7 +88,8 @@ export default function Page() {
     setNavOpen(false);
     window.scrollTo({ top: 0 });
   }, []);
-  const { scenarioId, setScenarioId, projection, theme, toggleTheme } = useStore();
+  const { scenarioId, setScenarioId, projection, theme, toggleTheme, lang, setLang, t } =
+    useStore();
 
   const current = NAV.find((n) => n.id === active) ?? NAV[0];
   const Body = current.C;
@@ -84,15 +104,19 @@ export default function Page() {
         style={{ background: "var(--surface-1)", borderRight: "1px solid var(--border)" }}
       >
         <div className="px-4 py-4" style={{ borderBottom: "1px solid var(--border)" }}>
-          <div className="text-[0.95rem] font-semibold leading-tight">Bangladesh AI Workstation</div>
-          <div className="dim text-xs mt-0.5">Business plan &amp; financial model</div>
+          <div className="display text-[1rem] font-semibold leading-tight">
+            {t("বাংলাদেশ AI Workstation", "Bangladesh AI Workstation")}
+          </div>
+          <div className="dim text-xs mt-0.5">
+            {t("ব্যবসার পরিকল্পনা ও financial model", "Business plan & financial model")}
+          </div>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
           {GROUPS.map((g) => (
             <div key={g}>
               <div className="dim text-[0.65rem] font-semibold uppercase tracking-wider px-3 mb-1.5">
-                {g}
+                {t(GROUP_LABEL[g].bn, GROUP_LABEL[g].en)}
               </div>
               <div className="space-y-0.5">
                 {NAV.filter((n) => n.group === g).map((n) => (
@@ -103,7 +127,7 @@ export default function Page() {
                     data-active={active === n.id}
                     onClick={() => go(n.id)}
                   >
-                    {n.label}
+                    {t(n.bn, n.en)}
                   </button>
                 ))}
               </div>
@@ -112,8 +136,10 @@ export default function Page() {
         </nav>
 
         <div className="px-4 py-3 text-[0.68rem] dim leading-relaxed" style={{ borderTop: "1px solid var(--border)" }}>
-          Every figure is computed from the assumptions in Settings. Nothing on these pages is a
-          hardcoded number.
+          {t(
+            "প্রতিটি সংখ্যা Settings-এর assumption থেকে হিসাব করা। এই pages-এ কোনো সংখ্যা হাতে বসানো নয়।",
+            "Every figure is computed from the assumptions in Settings. Nothing on these pages is a hardcoded number.",
+          )}
         </div>
       </aside>
 
@@ -136,25 +162,27 @@ export default function Page() {
             type="button"
             className="lg:hidden chip"
             onClick={() => setNavOpen((v) => !v)}
-            aria-label="Toggle navigation"
+            aria-label={t("মেনু দেখান বা লুকান", "Toggle navigation")}
           >
-            Menu
+            {t("মেনু", "Menu")}
           </button>
 
-          <div className="text-sm font-semibold mr-auto">{current.label}</div>
+          <div className="display text-sm font-semibold mr-auto">
+            {t(current.bn, current.en)}
+          </div>
 
           <div
             className="flex rounded-lg overflow-hidden"
             style={{ border: "1px solid var(--border-strong)" }}
             role="group"
-            aria-label="Scenario"
+            aria-label={t("Scenario", "Scenario")}
           >
             {SCENARIO_IDS.map((id: ScenarioId) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setScenarioId(id)}
-                className="px-3 py-1.5 text-xs font-semibold capitalize transition-colors"
+                className="px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors"
                 style={
                   scenarioId === id
                     ? { background: "var(--accent)", color: "#fff" }
@@ -162,32 +190,54 @@ export default function Page() {
                 }
                 aria-pressed={scenarioId === id}
               >
-                {id}
+                {t(SCENARIO_LABEL[id].bn, SCENARIO_LABEL[id].en)}
               </button>
             ))}
           </div>
 
-          <span className="chip tnum" title="36-month revenue in the selected scenario">
-            {tkShort(projection.summary.revenueTotal)} / 36m
+          <span
+            className="chip tnum whitespace-nowrap"
+            title={t(
+              "নির্বাচিত scenario-তে ৩৬ মাসের মোট revenue",
+              "36-month revenue in the selected scenario",
+            )}
+          >
+            {tkShort(projection.summary.revenueTotal)}
+            {t(" / ৩৬ মাস", " / 36m")}
           </span>
+
+          {/* One tap between the two languages, never a dropdown: there are
+              only two, and the other one's own name is the clearest label. */}
+          <button
+            type="button"
+            className="chip whitespace-nowrap"
+            onClick={() => setLang(lang === "bn" ? "en" : ("bn" as Lang))}
+            aria-label={t("Switch to English", "বাংলায় দেখুন")}
+          >
+            {lang === "bn" ? LANG_NAME.en : LANG_NAME.bn}
+          </button>
 
           <button
             type="button"
-            className="chip"
+            className="chip whitespace-nowrap"
             onClick={toggleTheme}
-            aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+            aria-label={
+              theme === "light"
+                ? t("ডার্ক মোডে যান", "Switch to dark mode")
+                : t("লাইট মোডে যান", "Switch to light mode")
+            }
           >
-            {theme === "light" ? "Dark" : "Light"}
+            {theme === "light" ? t("ডার্ক", "Dark") : t("লাইট", "Light")}
           </button>
         </header>
 
         <main className="px-4 lg:px-6 py-6 max-w-[1500px]">
           <Body />
           <footer className="dim text-xs mt-10 pt-5 leading-relaxed" style={{ borderTop: "1px solid var(--border)" }}>
-            Illustrative business planning model. Assumptions are stated throughout and are not
-            market research. Confirm the hardware cost, the tax rates and the local pricing
-            tolerance before using any figure here in a commitment to a client, a lender or a
-            partner.
+            {t(
+              "এটি একটি পরিকল্পনার model, বাজার গবেষণা নয় — প্রতিটি assumption খোলাখুলি লেখা আছে। কোনো client, bank বা partner-কে কথা দেওয়ার আগে hardware-এর দাম, tax rate আর বাজার কত দাম নেবে তা যাচাই করে নিন।",
+              "Illustrative business planning model. Assumptions are stated throughout and are not market research. Confirm the hardware cost, the tax rates and the local pricing tolerance before using any figure here in a commitment to a client, a lender or a partner.",
+            )}
           </footer>
         </main>
       </div>
