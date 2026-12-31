@@ -1,6 +1,38 @@
 import type { Metadata } from "next";
+import { Baloo_Da_2, Hind_Siliguri, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/state/store";
+
+/**
+ * Hind Siliguri for text, Baloo Da 2 for display, JetBrains Mono for figures —
+ * the stack ghorardim.xyz uses, so Bangla conjuncts shape correctly instead of
+ * falling back to a system font that breaks them.
+ *
+ * Loaded through next/font rather than a <link> to Google: the files are
+ * self-hosted in the build, so the page needs no third-party request. That
+ * removes the layout shift, and it also means a reader opening this plan is
+ * not announced to anyone else.
+ */
+const text = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-text-src",
+  display: "swap",
+});
+
+const display = Baloo_Da_2({
+  subsets: ["bengali", "latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display-src",
+  display: "swap",
+});
+
+const figure = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-figure-src",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "বাংলাদেশ AI Workstation — ব্যবসার পরিকল্পনা ও Financial Model",
@@ -56,21 +88,13 @@ const BOOT = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="bn" data-theme="light" suppressHydrationWarning>
+    <html
+      lang="bn"
+      data-theme="light"
+      className={`${text.variable} ${display.variable} ${figure.variable}`}
+      suppressHydrationWarning
+    >
       <head>
-        {/*
-          Baloo Da 2 for display, Hind Siliguri for text, JetBrains Mono for
-          figures — the same stack as ghorardim.xyz, so Bangla conjuncts render
-          properly rather than falling back to a system font that breaks them.
-          Latin is covered by the same families, so a mixed sentence such as
-          "EBITDA মাস ৭-এ positive" keeps one voice.
-        */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-          rel="stylesheet"
-        />
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
       <body>
