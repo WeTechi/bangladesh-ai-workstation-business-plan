@@ -74,3 +74,26 @@ export const TERM: Record<string, { bn: string; en: string }> = {
   table: { bn: "টেবিল", en: "Table" },
   chart: { bn: "চার্ট", en: "Chart" },
 };
+
+/**
+ * Sales-funnel stage names. The engine emits the English name; this maps it
+ * for display, so the funnel can be read in Bangla without the engine knowing
+ * anything about language.
+ */
+export const STAGE_BN: Record<string, string> = {
+  "Lead": "Lead",
+  "Qualified Prospect": "যাচাই করা prospect",
+  "Discovery Meeting": "প্রথম আলোচনা",
+  "Technical Demo": "Technical demo",
+  "Pilot Proposal": "Pilot-এর প্রস্তাব",
+  "Paid Pilot": "টাকা নিয়ে pilot",
+  "Negotiation": "দরকষাকষি",
+  "Contract Signed": "Contract সই",
+  "Implementation": "Implementation",
+  "Completed": "সম্পন্ন",
+  "Annual Support": "বার্ষিক support",
+};
+
+export function stageName(name: string, lang: Lang): string {
+  return lang === "bn" ? (STAGE_BN[name] ?? name) : name;
+}
