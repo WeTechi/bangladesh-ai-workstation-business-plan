@@ -14,6 +14,8 @@ import type { Lang } from "@/lib/i18n";
 
 import * as strategyEn from "./strategy";
 import * as strategyBn from "./strategy.bn";
+import * as marketEn from "./market";
+import * as marketBn from "./market.bn";
 
 type StrategyContent = {
   VALUE_PROPOSITION: typeof strategyEn.VALUE_PROPOSITION;
@@ -34,4 +36,19 @@ const STRATEGY: Record<Lang, StrategyContent> = {
 
 export function strategyContent(lang: Lang): StrategyContent {
   return STRATEGY[lang];
+}
+
+type MarketContent = {
+  SECTORS: typeof marketEn.SECTORS;
+  UNKNOWNS: typeof marketEn.UNKNOWNS;
+  COMPETITION: typeof marketEn.COMPETITION;
+};
+
+const MARKET: Record<Lang, MarketContent> = {
+  en: marketEn,
+  bn: marketBn,
+};
+
+export function marketContent(lang: Lang): MarketContent {
+  return MARKET[lang];
 }
