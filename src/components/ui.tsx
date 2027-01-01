@@ -32,7 +32,14 @@ export function SectionHeader({
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
         {subtitle && <p className="muted text-sm mt-1 max-w-3xl leading-relaxed">{subtitle}</p>}
       </div>
-      {actions && <div className="flex gap-2 no-print">{actions}</div>}
+      {/* One row that scrolls, never two rows that wrap. Bangla labels are
+          longer than their English equivalents, and a tab strip breaking onto
+          a second line moves every control below it. */}
+      {actions && (
+        <div className="flex gap-2 no-print overflow-x-auto scroll-x [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

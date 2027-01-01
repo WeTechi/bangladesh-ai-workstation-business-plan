@@ -4,16 +4,32 @@ import { useState } from "react";
 import { Banner, Btn, Card, DataTable, SectionHeader } from "@/components/ui";
 import { ChartFrame, GroupedBars, SERIES } from "@/components/charts";
 import { num } from "@/lib/format";
-import { FINDINGS, SOLUTIONS, SPECS, VENDOR_BENCH } from "@/lib/content/product";
-import { CANVAS, PARTNERSHIP, POSITIONING, SWOT, VALUE_PROPOSITION } from "@/lib/content/strategy";
+import { useStore } from "@/state/store";
+import { productContent, strategyContent } from "@/lib/content";
 
 const TABS = ["Product assessment", "Solutions", "Value & positioning", "Business model canvas", "SWOT", "Partnership"] as const;
 type Tab = (typeof TABS)[number];
 
-const FLAG_LABEL = { good: "Strength", watch: "Watch", problem: "Problem" } as const;
+const TAB_BN: Record<Tab, string> = {
+  "Product assessment": "পণ্য যাচাই",
+  Solutions: "Solution",
+  "Value & positioning": "মূল্য ও অবস্থান",
+  "Business model canvas": "Business model canvas",
+  SWOT: "SWOT",
+  Partnership: "অংশীদারত্ব",
+};
+
+const FLAG_LABEL = {
+  good: { bn: "শক্তি", en: "Strength" },
+  watch: { bn: "নজরে রাখুন", en: "Watch" },
+  problem: { bn: "সমস্যা", en: "Problem" },
+} as const;
 const FLAG_COLOUR = { good: "var(--good)", watch: "var(--warning)", problem: "var(--critical)" } as const;
 
 export default function BusinessStrategy() {
+  const { lang, t } = useStore();
+  const { FINDINGS, SOLUTIONS, SPECS, VENDOR_BENCH } = productContent(lang);
+  const { CANVAS, PARTNERSHIP, POSITIONING, SWOT, VALUE_PROPOSITION } = strategyContent(lang);
   const [tab, setTab] = useState<Tab>("Product assessment");
 
   const bench = VENDOR_BENCH.map((b) => ({
@@ -25,38 +41,56 @@ export default function BusinessStrategy() {
   return (
     <div>
       <SectionHeader
-        title="Business Strategy"
-        subtitle="What is actually being sold, whether the hardware can carry it, and how the two partners divide the work."
-        actions={TABS.map((t) => (
-          <Btn key={t} variant={tab === t ? "solid" : "ghost"} onClick={() => setTab(t)}>
-            {t}
+        title={t("ব্যবসার কৌশল", "Business Strategy")}
+        subtitle={t(
+          "আসলে কী বিক্রি হচ্ছে, hardware সেটা বইতে পারবে কিনা, আর দুই partner কাজ কীভাবে ভাগ করবেন।",
+          "What is actually being sold, whether the hardware can carry it, and how the two partners divide the work.",
+        )}
+        actions={TABS.map((name) => (
+          <Btn
+            key={name}
+            variant={tab === name ? "solid" : "ghost"}
+            onClick={() => setTab(name)}
+          >
+            {t(TAB_BN[name], name)}
           </Btn>
         ))}
       />
 
       {tab === "Product assessment" && (
         <div className="space-y-3">
-          <Banner tone="info" title="Manufacturer claims are not treated as verified.">
-            Everything in the left column comes from the 15-page Focuscom datasheet. Where an
-            independent measurement exists it is shown beside it. The vendor&apos;s own benchmark
-            table is marked &ldquo;Data from Focuscom Lab, actual performance may vary&rdquo; — and
-            where it can be checked against public third-party testing, it is broadly honest, which
-            is worth knowing about a supplier.
+          <Banner
+            tone="info"
+            title={t(
+              "প্রস্তুতকারকের দাবিগুলো যাচাই করা হয়েছে বলে ধরা হয়নি।",
+              "Manufacturer claims are not treated as verified.",
+            )}
+          >
+            {t(
+              "বাঁ পাশের কলামের সবকিছু ১৫ পাতার Focuscom ডেটাশিট থেকে নেওয়া। যেখানে স্বাধীন মাপ পাওয়া গেছে, সেটা পাশে দেওয়া আছে। বিক্রেতার নিজের benchmark টেবিলে লেখা “Data from Focuscom Lab, actual performance may vary” — আর যেটুকু প্রকাশ্য তৃতীয় পক্ষের পরীক্ষার সাথে মিলিয়ে দেখা যায়, তাতে সেটা মোটের উপর সৎ। একজন supplier সম্পর্কে এটা জানা দরকারি।",
+              "Everything in the left column comes from the 15-page Focuscom datasheet. Where an independent measurement exists it is shown beside it. The vendor's own benchmark table is marked “Data from Focuscom Lab, actual performance may vary” — and where it can be checked against public third-party testing, it is broadly honest, which is worth knowing about a supplier.",
+            )}
           </Banner>
 
           <ChartFrame
-            title="Token generation speed by model, from the vendor's own table"
-            note="Split by architecture. The pattern is the product strategy: sparse models fly, dense models crawl."
+            title={t(
+              "Model অনুযায়ী token তৈরির গতি, বিক্রেতার নিজের টেবিল থেকে",
+              "Token generation speed by model, from the vendor's own table",
+            )}
+            note={t(
+              "Architecture অনুযায়ী ভাগ করা। এই ছকটাই পণ্যের কৌশল: sparse model উড়ে চলে, dense model হামাগুড়ি দেয়।",
+              "Split by architecture. The pattern is the product strategy: sparse models fly, dense models crawl.",
+            )}
             height={340}
             tableView={
               <DataTable
                 rows={VENDOR_BENCH}
                 maxHeight="auto"
                 cols={[
-                  { key: "m", label: "Model", get: (r) => r.model },
-                  { key: "k", label: "Architecture", get: (r) => r.kind },
-                  { key: "t", label: "Tokens/sec (vendor)", get: (r) => num(r.vendorTokensPerSec, 2) },
-                  { key: "i", label: "Independent check", get: (r) => r.independent ?? "—" },
+                  { key: "m", label: t("Model", "Model"), get: (r) => r.model },
+                  { key: "k", label: t("Architecture", "Architecture"), get: (r) => r.kind },
+                  { key: "t", label: t("Token/সেকেন্ড (বিক্রেতা)", "Tokens/sec (vendor)"), get: (r) => num(r.vendorTokensPerSec, 2) },
+                  { key: "i", label: t("স্বাধীন যাচাই", "Independent check"), get: (r) => r.independent ?? "—" },
                 ]}
               />
             }
@@ -64,8 +98,8 @@ export default function BusinessStrategy() {
             <GroupedBars
               data={bench}
               series={[
-                { key: "moe", name: "Sparse mixture-of-experts", colour: SERIES[2] },
-                { key: "dense", name: "Dense", colour: SERIES[1] },
+                { key: "moe", name: t("Sparse mixture-of-experts", "Sparse mixture-of-experts"), colour: SERIES[2] },
+                { key: "dense", name: t("Dense", "Dense"), colour: SERIES[1] },
               ]}
             />
           </ChartFrame>
@@ -80,15 +114,15 @@ export default function BusinessStrategy() {
           </div>
 
           <Card>
-            <h3 className="text-sm font-semibold mb-3">Specification, line by line</h3>
+            <h3 className="text-sm font-semibold mb-3">{t("Specification, লাইন ধরে ধরে", "Specification, line by line")}</h3>
             <div className="scroll-x">
               <table className="data">
                 <thead>
                   <tr>
-                    <th scope="col">Item</th>
-                    <th scope="col">Datasheet says</th>
-                    <th scope="col">What it means for us</th>
-                    <th scope="col">Verdict</th>
+                    <th scope="col">{t("বিষয়", "Item")}</th>
+                    <th scope="col">{t("ডেটাশিট যা বলে", "Datasheet says")}</th>
+                    <th scope="col">{t("আমাদের জন্য এর মানে", "What it means for us")}</th>
+                    <th scope="col">{t("রায়", "Verdict")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -100,7 +134,7 @@ export default function BusinessStrategy() {
                       <td>
                         {s.flag && (
                           <span className="chip" style={{ color: FLAG_COLOUR[s.flag], borderColor: FLAG_COLOUR[s.flag] }}>
-                            {FLAG_LABEL[s.flag]}
+                            {t(FLAG_LABEL[s.flag].bn, FLAG_LABEL[s.flag].en)}
                           </span>
                         )}
                       </td>
@@ -119,7 +153,7 @@ export default function BusinessStrategy() {
             <Card key={s.code}>
               <div className="flex items-baseline gap-2">
                 <span className="chip" style={{ color: "var(--accent)", borderColor: "var(--accent)" }}>
-                  Solution {s.code}
+                  {t(`Solution ${s.code}`, `Solution ${s.code}`)}
                 </span>
                 <h3 className="text-sm font-semibold">{s.name}</h3>
               </div>
@@ -132,8 +166,14 @@ export default function BusinessStrategy() {
                 ))}
               </ul>
               <div className="mt-3 pt-3 border-t hairline text-xs leading-relaxed">
-                <div><span className="dim font-semibold">First buyer: </span><span className="muted">{s.firstBuyer}</span></div>
-                <div className="mt-1.5"><span className="dim font-semibold">Why: </span><span className="muted">{s.why}</span></div>
+                <div>
+                  <span className="dim font-semibold">{t("প্রথম ক্রেতা: ", "First buyer: ")}</span>
+                  <span className="muted">{s.firstBuyer}</span>
+                </div>
+                <div className="mt-1.5">
+                  <span className="dim font-semibold">{t("কেন: ", "Why: ")}</span>
+                  <span className="muted">{s.why}</span>
+                </div>
               </div>
             </Card>
           ))}
@@ -143,17 +183,17 @@ export default function BusinessStrategy() {
       {tab === "Value & positioning" && (
         <div className="space-y-3">
           <Card>
-            <h3 className="text-sm font-semibold mb-2">Value proposition</h3>
+            <h3 className="text-sm font-semibold mb-2">{t("আমরা কী দিই", "Value proposition")}</h3>
             <p className="text-base leading-relaxed">{VALUE_PROPOSITION.oneLine}</p>
             <div className="grid gap-3 sm:grid-cols-2 mt-4 text-sm">
-              <div><span className="dim font-semibold">For </span><span className="muted">{VALUE_PROPOSITION.for}</span></div>
-              <div><span className="dim font-semibold">Unlike </span><span className="muted">{VALUE_PROPOSITION.unlike}</span></div>
-              <div><span className="dim font-semibold">We </span><span className="muted">{VALUE_PROPOSITION.we}</span></div>
-              <div><span className="dim font-semibold">Proof </span><span className="muted">{VALUE_PROPOSITION.proof}</span></div>
+              <div><span className="dim font-semibold">{t("কাদের জন্য ", "For ")}</span><span className="muted">{VALUE_PROPOSITION.for}</span></div>
+              <div><span className="dim font-semibold">{t("যার বদলে ", "Unlike ")}</span><span className="muted">{VALUE_PROPOSITION.unlike}</span></div>
+              <div><span className="dim font-semibold">{t("আমরা ", "We ")}</span><span className="muted">{VALUE_PROPOSITION.we}</span></div>
+              <div><span className="dim font-semibold">{t("প্রমাণ ", "Proof ")}</span><span className="muted">{VALUE_PROPOSITION.proof}</span></div>
             </div>
           </Card>
           <Card>
-            <h3 className="text-sm font-semibold mb-2">Positioning</h3>
+            <h3 className="text-sm font-semibold mb-2">{t("আমাদের অবস্থান", "Positioning")}</h3>
             <p className="text-base leading-relaxed mb-4">{POSITIONING.statement}</p>
             <ul className="muted text-sm space-y-2 list-disc pl-5 leading-relaxed">
               {POSITIONING.notThis.map((x) => (
@@ -161,7 +201,7 @@ export default function BusinessStrategy() {
               ))}
             </ul>
             <div className="mt-4 p-3 rounded-lg text-sm leading-relaxed" style={{ background: "var(--surface-2)" }}>
-              <span className="font-semibold">On price: </span>
+              <span className="font-semibold">{t("দাম প্রসঙ্গে: ", "On price: ")}</span>
               <span className="muted">{POSITIONING.priceStance}</span>
             </div>
           </Card>
@@ -187,10 +227,10 @@ export default function BusinessStrategy() {
         <div className="grid gap-3 sm:grid-cols-2">
           {(
             [
-              ["Strengths", SWOT.strengths, "var(--good)"],
-              ["Weaknesses", SWOT.weaknesses, "var(--warning)"],
-              ["Opportunities", SWOT.opportunities, "var(--series-1)"],
-              ["Threats", SWOT.threats, "var(--critical)"],
+              [t("শক্তি", "Strengths"), SWOT.strengths, "var(--good)"],
+              [t("দুর্বলতা", "Weaknesses"), SWOT.weaknesses, "var(--warning)"],
+              [t("সুযোগ", "Opportunities"), SWOT.opportunities, "var(--series-1)"],
+              [t("হুমকি", "Threats"), SWOT.threats, "var(--critical)"],
             ] as const
           ).map(([title, items, colour]) => (
             <Card key={title} className="h-full">
@@ -209,17 +249,19 @@ export default function BusinessStrategy() {
 
       {tab === "Partnership" && (
         <Card>
-          <h3 className="text-sm font-semibold mb-1">Partnership structure</h3>
+          <h3 className="text-sm font-semibold mb-1">{t("অংশীদারত্বের কাঠামো", "Partnership structure")}</h3>
           <p className="dim text-xs mb-4 leading-relaxed">
-            Agree all of this in writing before the first purchase order. Every line here is
-            something that is cheap to settle now and expensive to argue about in year two.
+            {t(
+              "প্রথম purchase order-এর আগেই এই সবগুলো লিখিতভাবে ঠিক করে নিন। এখানকার প্রতিটি লাইন এমন কিছু, যা এখন মেটানো সস্তা আর দ্বিতীয় বছরে নিয়ে ঝগড়া করা ব্যয়বহুল।",
+              "Agree all of this in writing before the first purchase order. Every line here is something that is cheap to settle now and expensive to argue about in year two.",
+            )}
           </p>
           <DataTable
             rows={PARTNERSHIP}
             maxHeight="auto"
             cols={[
-              { key: "t", label: "Topic", get: (r) => r.topic },
-              { key: "p", label: "Recommended position", get: (r) => r.position },
+              { key: "t", label: t("বিষয়", "Topic"), get: (r) => r.topic },
+              { key: "p", label: t("সুপারিশ", "Recommended position"), get: (r) => r.position },
             ]}
           />
         </Card>
