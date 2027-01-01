@@ -189,6 +189,7 @@ independent measurement exists it is shown beside the vendor's figure.
 | [`docs/05-deployment.md`](docs/05-deployment.md) | Install, run, deploy, and the PostgreSQL migration path |
 | [`docs/06-testing.md`](docs/06-testing.md) | What the tests cover and why each one exists |
 | [`docs/07-decisions-needed.md`](docs/07-decisions-needed.md) | The nine decisions that cannot be deferred |
+| [`docs/08-why-not-a-virtual-machine.md`](docs/08-why-not-a-virtual-machine.md) | The "why not just use a VM?" objection, answered with measurements from two real servers |
 
 ---
 
