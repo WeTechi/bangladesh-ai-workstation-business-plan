@@ -3,10 +3,11 @@
 import { useStore } from "@/state/store";
 import { Card, DataTable, SectionHeader } from "@/components/ui";
 import { num, tk } from "@/lib/format";
-import { PLAN_90, ROADMAP_12, ROADMAP_3Y } from "@/lib/content/strategy";
+import { strategyContent } from "@/lib/content";
 
 export default function BusinessRoadmap() {
-  const { projection: p } = useStore();
+  const { projection: p, lang, t } = useStore();
+  const { PLAN_90, ROADMAP_12, ROADMAP_3Y } = strategyContent(lang);
   const q = [1, 2, 3, 4].map((n) => {
     const rows = p.rows.filter((r) => r.year === 1 && Math.floor((r.month - 1) / 3) + 1 === n);
     return {
@@ -21,15 +22,20 @@ export default function BusinessRoadmap() {
   return (
     <div>
       <SectionHeader
-        title="Business Roadmap"
-        subtitle="Ninety days in detail, then four quarters, then three years. The further out it goes, the less it is a plan and the more it is a direction."
+        title={t("রোডম্যাপ", "Business Roadmap")}
+        subtitle={t(
+          "প্রথমে নব্বই দিন বিস্তারিত, তারপর চার quarter, তারপর তিন বছর। যত দূরের কথা, তত কম সেটা পরিকল্পনা আর তত বেশি সেটা দিকনির্দেশ।",
+          "Ninety days in detail, then four quarters, then three years. The further out it goes, the less it is a plan and the more it is a direction.",
+        )}
       />
 
       <Card>
-        <h3 className="text-sm font-semibold mb-1">The first ninety days</h3>
+        <h3 className="text-sm font-semibold mb-1">{t("প্রথম নব্বই দিন", "The first ninety days")}</h3>
         <p className="dim text-xs mb-4 leading-relaxed">
-          Written so that a week can be judged against it. Each phase has one goal and one exit
-          condition; if the exit condition is not met, the next phase does not start on schedule.
+          {t(
+            "এমনভাবে লেখা, যাতে একটা সপ্তাহ এর সাথে মিলিয়ে যাচাই করা যায়। প্রতিটি ধাপে একটাই লক্ষ্য আর একটাই শর্ত; শর্তটা পূরণ না হলে পরের ধাপ সময়মতো শুরু হবে না।",
+            "Written so that a week can be judged against it. Each phase has one goal and one exit condition; if the exit condition is not met, the next phase does not start on schedule.",
+          )}
         </p>
         <div className="space-y-3">
           {PLAN_90.map((ph, i) => (
@@ -54,7 +60,7 @@ export default function BusinessRoadmap() {
                   {ph.actions.map((a) => <li key={a}>{a}</li>)}
                 </ul>
                 <div className="mt-2.5 text-xs leading-relaxed">
-                  <span className="dim font-semibold">Exit condition: </span>
+                  <span className="dim font-semibold">{t("শর্ত: ", "Exit condition: ")}</span>
                   <span style={{ color: "var(--good)" }}>{ph.exit}</span>
                 </div>
               </div>
@@ -65,7 +71,7 @@ export default function BusinessRoadmap() {
 
       <div className="grid gap-3 lg:grid-cols-2 mt-3">
         <Card>
-          <h3 className="text-sm font-semibold mb-3">Twelve-month roadmap</h3>
+          <h3 className="text-sm font-semibold mb-3">{t("বারো মাসের রোডম্যাপ", "Twelve-month roadmap")}</h3>
           <div className="space-y-3">
             {ROADMAP_12.map((r) => (
               <div key={r.quarter} className="p-3 rounded-lg" style={{ background: "var(--surface-2)" }}>
@@ -82,20 +88,24 @@ export default function BusinessRoadmap() {
         </Card>
 
         <Card>
-          <h3 className="text-sm font-semibold mb-1">What the model expects in year one</h3>
+          <h3 className="text-sm font-semibold mb-1">
+            {t("Model প্রথম বছরে যা আশা করে", "What the model expects in year one")}
+          </h3>
           <p className="dim text-xs mb-3 leading-relaxed">
-            The roadmap on the left is the intent; the table below is what the current assumptions
-            actually produce. If they disagree, one of the two is wrong.
+            {t(
+              "বাঁ পাশের রোডম্যাপটা আমাদের ইচ্ছা; নিচের টেবিলটা এখনকার assumption আসলে যা তৈরি করে। দুটো না মিললে এর কোনো একটা ভুল।",
+              "The roadmap on the left is the intent; the table below is what the current assumptions actually produce. If they disagree, one of the two is wrong.",
+            )}
           </p>
           <DataTable
             rows={q}
             maxHeight="auto"
             cols={[
-              { key: "q", label: "Quarter", get: (r) => r.quarter },
-              { key: "p", label: "Pilots", get: (r) => num(r.pilots, 1) },
-              { key: "c", label: "Contracts", get: (r) => num(r.contracts, 2) },
-              { key: "r", label: "Revenue", get: (r) => tk(r.revenue) },
-              { key: "x", label: "Cash at quarter end", get: (r) => tk(r.closing), negative: (r) => r.closing < 0 },
+              { key: "q", label: t("Quarter", "Quarter"), get: (r) => r.quarter },
+              { key: "p", label: t("Pilot", "Pilots"), get: (r) => num(r.pilots, 1) },
+              { key: "c", label: t("Contract", "Contracts"), get: (r) => num(r.contracts, 2) },
+              { key: "r", label: t("Revenue", "Revenue"), get: (r) => tk(r.revenue) },
+              { key: "x", label: t("Quarter শেষে cash", "Cash at quarter end"), get: (r) => tk(r.closing), negative: (r) => r.closing < 0 },
             ]}
           />
           <div className="mt-4 space-y-3">
