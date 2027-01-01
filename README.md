@@ -9,6 +9,17 @@ It is a working application, not a document. Every figure on every screen is
 computed by the engine in [`src/lib/finance/engine.ts`](src/lib/finance/engine.ts)
 from an editable assumption set. Nothing in the UI is a hardcoded number.
 
+**It reads in Bangla or English**, and Bangla is the default. The toggle sits in
+the top bar beside the theme switch. Bangla mode is not a half-translation: the
+digits are Bangla too, money is grouped in lakh and crore (৳ ৪,১৫,৮৩,১৮৪ rather
+than Tk 41,583,184), month axes read জানু ২০২৭, and the analysis essays — the
+datasheet assessment, the market sections, the risk register — are written
+twice rather than machine-translated. Model names, part numbers and units stay
+in English inside the Bangla sentence, so a figure can still be checked against
+the datasheet.
+
+**Published:** <https://wetechi.github.io/bangladesh-ai-workstation-business-plan/>
+
 ---
 
 ## The three things this model found
@@ -61,6 +72,24 @@ npm run dev          # http://localhost:3000
 
 Copy `.env.example` to `.env.local` if you want to move the SQLite file. The
 app runs fine without it.
+
+### The published build
+
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes the same
+app to GitHub Pages on every push to `main`. Pages has no Node process, so that
+build drops the two route handlers and exports plain HTML; the app detects this
+through `NEXT_PUBLIC_STATIC_EXPORT` and hides the save/load-to-server buttons,
+leaving the CSV export as the way to move a working set between machines.
+Everything else — all fourteen screens, both languages, the live recalculation
+— works identically, because the engine runs in the browser.
+
+To reproduce that build locally:
+
+```bash
+mv src/app/api /tmp/api
+STATIC_EXPORT=1 PAGES_BASE_PATH=bangladesh-ai-workstation-business-plan npm run build
+mv /tmp/api src/app/api
+```
 
 ---
 
@@ -209,8 +238,10 @@ comes out empty.
 
 ## Status
 
-Build passes, typecheck passes, lint passes, 57/57 tests pass. Verified in a
-real browser in both light and dark mode, with every screen rendered.
+Build passes, typecheck passes, lint passes, 57/57 tests pass. Both the server
+build and the static export build pass. Verified in a real browser in light and
+dark mode, in Bangla and English, at 1366 px and at 390 px — no sideways page
+scroll at phone width; wide tables scroll inside their own frame.
 
 This is a planning instrument, not advice. Confirm the hardware cost, the tax
 rates and local pricing tolerance before using any figure here in a commitment

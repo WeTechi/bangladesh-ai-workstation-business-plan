@@ -44,3 +44,6 @@ next-env.d.ts
 # Local data and build artefacts
 /data/*.db
 /data/*.db-journal
+
+# Static export output
+/out/

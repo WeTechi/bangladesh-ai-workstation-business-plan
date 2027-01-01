@@ -1,0 +1,70 @@
+# Publishes the plan as a static site on GitHub Pages.
+#
+# The app normally runs with a Node server and a SQLite file behind
+# /api/scenarios. Pages has no server, so this build drops the two route
+# handlers and exports plain HTML. The app already hides the save/load buttons
+# when NEXT_PUBLIC_STATIC_EXPORT is set, so nothing on the published site
+# points at an endpoint that cannot exist.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never two deploys at once, and let a newer push win.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+
+      # The gate runs here too: a broken build must not reach the published
+      # site just because it was pushed.
+      - run: npx tsc --noEmit
+      - run: npx eslint .
+      - run: npx vitest run
+
+      # output: "export" refuses to build a route handler. Moving the folder
+      # out of src/app is the whole difference between the two builds.
+      - name: Set aside the API routes
+        run: mv src/app/api "$RUNNER_TEMP/api"
+
+      - name: Build the static site
+        env:
+          STATIC_EXPORT: "1"
+          PAGES_BASE_PATH: ${{ github.event.repository.name }}
+        run: npm run build
+
+      # Without this, Pages runs Jekyll and drops every _next/ folder.
+      - run: touch out/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
